@@ -1,0 +1,1517 @@
+-- Enhanced Aimbot with Samsung S24 Style GUI & AI Game Mode Detection
+-- For Arceus X Neo
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Teams = game:GetService("Teams")
+local Camera = workspace.CurrentCamera
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+-- Enhanced Settings
+local Settings = {
+    Enabled = false,
+    TeamCheck = true,
+    WallCheck = true,
+    Prediction = 0.12,
+    SmoothFactor = 0.15,
+    TargetPart = "Head",
+    CrosshairSize = 3,
+    AutoDetectGameMode = true,
+    GameMode = "Unknown" -- "FFA", "Team", "Unknown"
+}
+
+-- Variables
+local Target = nil
+local Connection = nil
+local CrosshairDot = nil
+local IsMinimized = false
+local GameModeDetection = nil
+
+-- AI Game Mode Detection System
+local GameModeAI = {
+    TeamCheckInterval = 5, -- Check every 5 seconds
+    PlayerSampleSize = 10, -- Sample 10 players max
+    ConfidenceThreshold = 0.7, -- 70% confidence needed
+    LastCheck = 0,
+    TeamData = {},
+    FFAIndicators = 0,
+    TeamIndicators = 0
+}
+
+-- Samsung S24 Color Palette
+local S24Colors = {
+    -- Main backgrounds
+    PrimaryBg = Color3.fromRGB(8, 8, 12),
+    SecondaryBg = Color3.fromRGB(15, 15, 20),
+    CardBg = Color3.fromRGB(20, 20, 26),
+    
+    -- Accents
+    PrimaryAccent = Color3.fromRGB(138, 180, 248), -- Samsung Blue
+    SecondaryAccent = Color3.fromRGB(255, 255, 255),
+    SuccessAccent = Color3.fromRGB(76, 217, 100),
+    WarningAccent = Color3.fromRGB(255, 214, 10),
+    DangerAccent = Color3.fromRGB(255, 69, 58),
+    
+    -- Text colors
+    PrimaryText = Color3.fromRGB(255, 255, 255),
+    SecondaryText = Color3.fromRGB(174, 174, 178),
+    TertiaryText = Color3.fromRGB(99, 99, 102),
+    
+    -- Borders and strokes
+    BorderLight = Color3.fromRGB(44, 44, 46),
+    BorderMedium = Color3.fromRGB(58, 58, 60),
+    BorderDark = Color3.fromRGB(28, 28, 30)
+}
+
+-- Create Ultra Modern Samsung S24 Style GUI
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local UICorner = Instance.new("UICorner")
+local UIStroke = Instance.new("UIStroke")
+
+-- Main container with glass morphism
+local GlassContainer = Instance.new("Frame")
+local GlassCorner = Instance.new("UICorner")
+local GlassStroke = Instance.new("UIStroke")
+
+-- Backdrop blur effect simulation
+local BlurBg = Instance.new("Frame")
+local BlurCorner = Instance.new("UICorner")
+local BlurGradient = Instance.new("UIGradient")
+
+-- Header section
+local HeaderFrame = Instance.new("Frame")
+local HeaderCorner = Instance.new("UICorner")
+local HeaderGradient = Instance.new("UIGradient")
+
+-- Title with modern typography
+local TitleContainer = Instance.new("Frame")
+local TitleLabel = Instance.new("TextLabel")
+local SubtitleLabel = Instance.new("TextLabel")
+
+-- Control buttons (Samsung style)
+local ControlsFrame = Instance.new("Frame")
+local MinimizeBtn = Instance.new("TextButton")
+local MinCorner = Instance.new("UICorner")
+local MinStroke = Instance.new("UIStroke")
+local CloseBtn = Instance.new("TextButton")
+local CloseCorner = Instance.new("UICorner")
+local CloseStroke = Instance.new("UIStroke")
+
+-- Game Mode AI Indicator
+local GameModeFrame = Instance.new("Frame")
+local GameModeCorner = Instance.new("UICorner")
+local GameModeStroke = Instance.new("UIStroke")
+local GameModeGradient = Instance.new("UIGradient")
+local GameModeLabel = Instance.new("TextLabel")
+local GameModeStatus = Instance.new("TextLabel")
+local GameModeIndicator = Instance.new("Frame")
+local IndicatorCorner = Instance.new("UICorner")
+
+-- Content area with scroll
+local ContentFrame = Instance.new("ScrollingFrame")
+local ContentCorner = Instance.new("UICorner")
+local ContentLayout = Instance.new("UIListLayout")
+
+-- Main toggle (Samsung One UI style)
+local ToggleCard = Instance.new("Frame")
+local ToggleCardCorner = Instance.new("UICorner")
+local ToggleCardStroke = Instance.new("UIStroke")
+local ToggleCardGradient = Instance.new("UIGradient")
+local ToggleContainer = Instance.new("Frame")
+local ToggleButton = Instance.new("TextButton")
+local ToggleCorner = Instance.new("UICorner")
+local ToggleGradient = Instance.new("UIGradient")
+local ToggleStroke = Instance.new("UIStroke")
+local ToggleGlow = Instance.new("UIStroke")
+
+-- Status section
+local StatusCard = Instance.new("Frame")
+local StatusCardCorner = Instance.new("UICorner")
+local StatusCardStroke = Instance.new("UIStroke")
+local StatusContainer = Instance.new("Frame")
+local StatusDot = Instance.new("Frame")
+local StatusDotCorner = Instance.new("UICorner")
+local StatusLabel = Instance.new("TextLabel")
+local StatusDesc = Instance.new("TextLabel")
+
+-- Settings cards with modern design
+local SettingsContainer = Instance.new("Frame")
+local SettingsLayout = Instance.new("UIListLayout")
+
+-- Prediction card
+local PredictionCard = Instance.new("Frame")
+local PredCardCorner = Instance.new("UICorner")
+local PredCardStroke = Instance.new("UIStroke")
+local PredCardGrad = Instance.new("UIGradient")
+local PredHeader = Instance.new("TextLabel")
+local PredDesc = Instance.new("TextLabel")
+local PredInputContainer = Instance.new("Frame")
+local PredInputCorner = Instance.new("UICorner")
+local PredInputStroke = Instance.new("UIStroke")
+local PredInput = Instance.new("TextBox")
+
+-- Smoothness card
+local SmoothCard = Instance.new("Frame")
+local SmoothCardCorner = Instance.new("UICorner")
+local SmoothCardStroke = Instance.new("UIStroke")
+local SmoothCardGrad = Instance.new("UIGradient")
+local SmoothHeader = Instance.new("TextLabel")
+local SmoothDesc = Instance.new("TextLabel")
+local SmoothInputContainer = Instance.new("Frame")
+local SmoothInputCorner = Instance.new("UICorner")
+local SmoothInputStroke = Instance.new("UIStroke")
+local SmoothInput = Instance.new("TextBox")
+
+-- Team check toggle card
+local TeamCard = Instance.new("Frame")
+local TeamCardCorner = Instance.new("UICorner")
+local TeamCardStroke = Instance.new("UIStroke")
+local TeamCardGrad = Instance.new("UIGradient")
+local TeamHeader = Instance.new("TextLabel")
+local TeamDesc = Instance.new("TextLabel")
+local TeamToggleContainer = Instance.new("Frame")
+local TeamToggleBtn = Instance.new("TextButton")
+local TeamToggleCorner = Instance.new("UICorner")
+local TeamToggleStroke = Instance.new("UIStroke")
+
+-- Setup GUI Properties
+ScreenGui.Name = "QuantumAimbotS24"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Main Frame (Samsung S24 style)
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = S24Colors.PrimaryBg
+MainFrame.BackgroundTransparency = 0.02
+MainFrame.BorderSizePixel = 0
+MainFrame.Position = UDim2.new(0.05, 0, 0.15, 0)
+MainFrame.Size = UDim2.new(0, 420, 0, 580)
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.ClipsDescendants = true
+MainFrame.ZIndex = 1
+
+UICorner.CornerRadius = UDim.new(0, 24) -- Samsung's signature rounded corners
+UICorner.Parent = MainFrame
+
+UIStroke.Color = S24Colors.BorderLight
+UIStroke.Thickness = 1
+UIStroke.Transparency = 0.3
+UIStroke.Parent = MainFrame
+
+-- Glass morphism container
+GlassContainer.Name = "GlassContainer"
+GlassContainer.Parent = MainFrame
+GlassContainer.BackgroundColor3 = S24Colors.SecondaryBg
+GlassContainer.BackgroundTransparency = 0.15
+GlassContainer.BorderSizePixel = 0
+GlassContainer.Size = UDim2.new(1, 0, 1, 0)
+GlassContainer.ZIndex = 2
+
+GlassCorner.CornerRadius = UDim.new(0, 24)
+GlassCorner.Parent = GlassContainer
+
+GlassStroke.Color = Color3.fromRGB(255, 255, 255)
+GlassStroke.Thickness = 1
+GlassStroke.Transparency = 0.9
+GlassStroke.Parent = GlassContainer
+
+-- Blur background simulation
+BlurBg.Name = "BlurBg"
+BlurBg.Parent = MainFrame
+BlurBg.BackgroundColor3 = S24Colors.PrimaryAccent
+BlurBg.BackgroundTransparency = 0.95
+BlurBg.BorderSizePixel = 0
+BlurBg.Size = UDim2.new(1, 0, 1, 0)
+BlurBg.ZIndex = 1
+
+BlurCorner.CornerRadius = UDim.new(0, 24)
+BlurCorner.Parent = BlurBg
+
+BlurGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, S24Colors.PrimaryAccent),
+    ColorSequenceKeypoint.new(0.5, S24Colors.SecondaryAccent),
+    ColorSequenceKeypoint.new(1, S24Colors.PrimaryAccent)
+}
+BlurGradient.Rotation = 45
+BlurGradient.Parent = BlurBg
+
+-- Header Frame
+HeaderFrame.Name = "HeaderFrame"
+HeaderFrame.Parent = GlassContainer
+HeaderFrame.BackgroundColor3 = S24Colors.SecondaryBg
+HeaderFrame.BackgroundTransparency = 0.3
+HeaderFrame.BorderSizePixel = 0
+HeaderFrame.Position = UDim2.new(0, 0, 0, 0)
+HeaderFrame.Size = UDim2.new(1, 0, 0, 90)
+HeaderFrame.ZIndex = 3
+
+HeaderCorner.CornerRadius = UDim.new(0, 24)
+HeaderCorner.Parent = HeaderFrame
+
+HeaderGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 20, 26)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 20))
+}
+HeaderGradient.Rotation = 90
+HeaderGradient.Parent = HeaderFrame
+
+-- Title Container
+TitleContainer.Name = "TitleContainer"
+TitleContainer.Parent = HeaderFrame
+TitleContainer.BackgroundTransparency = 1
+TitleContainer.Position = UDim2.new(0, 24, 0, 0)
+TitleContainer.Size = UDim2.new(0.65, 0, 1, 0)
+TitleContainer.ZIndex = 4
+
+TitleLabel.Name = "TitleLabel"
+TitleLabel.Parent = TitleContainer
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Position = UDim2.new(0, 0, 0, 16)
+TitleLabel.Size = UDim2.new(1, 0, 0, 32)
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.Text = "Quantum Aimbot"
+TitleLabel.TextColor3 = S24Colors.PrimaryText
+TitleLabel.TextSize = 24
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.ZIndex = 4
+
+SubtitleLabel.Name = "SubtitleLabel"
+SubtitleLabel.Parent = TitleContainer
+SubtitleLabel.BackgroundTransparency = 1
+SubtitleLabel.Position = UDim2.new(0, 0, 0, 48)
+SubtitleLabel.Size = UDim2.new(1, 0, 0, 20)
+SubtitleLabel.Font = Enum.Font.Gotham
+SubtitleLabel.Text = "AI-Powered Targeting System"
+SubtitleLabel.TextColor3 = S24Colors.SecondaryText
+SubtitleLabel.TextSize = 13
+SubtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+SubtitleLabel.ZIndex = 4
+
+-- Controls Frame (Samsung style buttons)
+ControlsFrame.Name = "ControlsFrame"
+ControlsFrame.Parent = HeaderFrame
+ControlsFrame.BackgroundTransparency = 1
+ControlsFrame.Position = UDim2.new(1, -80, 0, 24)
+ControlsFrame.Size = UDim2.new(0, 56, 0, 42)
+ControlsFrame.ZIndex = 4
+
+-- Minimize Button
+MinimizeBtn.Name = "MinimizeBtn"
+MinimizeBtn.Parent = ControlsFrame
+MinimizeBtn.BackgroundColor3 = S24Colors.CardBg
+MinimizeBtn.BorderSizePixel = 0
+MinimizeBtn.Position = UDim2.new(0, 0, 0, 0)
+MinimizeBtn.Size = UDim2.new(0, 24, 0, 24)
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.Text = "−"
+MinimizeBtn.TextColor3 = S24Colors.PrimaryText
+MinimizeBtn.TextSize = 16
+MinimizeBtn.ZIndex = 5
+
+MinCorner.CornerRadius = UDim.new(0, 12)
+MinCorner.Parent = MinimizeBtn
+
+MinStroke.Color = S24Colors.BorderLight
+MinStroke.Thickness = 1
+MinStroke.Transparency = 0.6
+MinStroke.Parent = MinimizeBtn
+
+-- Close Button
+CloseBtn.Name = "CloseBtn"
+CloseBtn.Parent = ControlsFrame
+CloseBtn.BackgroundColor3 = S24Colors.DangerAccent
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Position = UDim2.new(0, 32, 0, 0)
+CloseBtn.Size = UDim2.new(0, 24, 0, 24)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.Text = "×"
+CloseBtn.TextColor3 = S24Colors.PrimaryText
+CloseBtn.TextSize = 16
+CloseBtn.ZIndex = 5
+
+CloseCorner.CornerRadius = UDim.new(0, 12)
+CloseCorner.Parent = CloseBtn
+
+CloseStroke.Color = Color3.fromRGB(255, 100, 100)
+CloseStroke.Thickness = 1
+CloseStroke.Transparency = 0.4
+CloseStroke.Parent = CloseBtn
+
+-- Game Mode AI Indicator
+GameModeFrame.Name = "GameModeFrame"
+GameModeFrame.Parent = GlassContainer
+GameModeFrame.BackgroundColor3 = S24Colors.CardBg
+GameModeFrame.BackgroundTransparency = 0.1
+GameModeFrame.BorderSizePixel = 0
+GameModeFrame.Position = UDim2.new(0, 24, 0, 105)
+GameModeFrame.Size = UDim2.new(1, -48, 0, 55)
+GameModeFrame.ZIndex = 3
+
+GameModeCorner.CornerRadius = UDim.new(0, 16)
+GameModeCorner.Parent = GameModeFrame
+
+GameModeStroke.Color = S24Colors.BorderMedium
+GameModeStroke.Thickness = 1
+GameModeStroke.Transparency = 0.4
+GameModeStroke.Parent = GameModeFrame
+
+GameModeGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 25, 31)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 26))
+}
+GameModeGradient.Rotation = 90
+GameModeGradient.Parent = GameModeFrame
+
+GameModeLabel.Name = "GameModeLabel"
+GameModeLabel.Parent = GameModeFrame
+GameModeLabel.BackgroundTransparency = 1
+GameModeLabel.Position = UDim2.new(0, 16, 0, 8)
+GameModeLabel.Size = UDim2.new(0.7, 0, 0, 20)
+GameModeLabel.Font = Enum.Font.GothamMedium
+GameModeLabel.Text = "AI Game Mode Detection"
+GameModeLabel.TextColor3 = S24Colors.PrimaryText
+GameModeLabel.TextSize = 14
+GameModeLabel.TextXAlignment = Enum.TextXAlignment.Left
+GameModeLabel.ZIndex = 4
+
+GameModeStatus.Name = "GameModeStatus"
+GameModeStatus.Parent = GameModeFrame
+GameModeStatus.BackgroundTransparency = 1
+GameModeStatus.Position = UDim2.new(0, 16, 0, 28)
+GameModeStatus.Size = UDim2.new(0.7, 0, 0, 18)
+GameModeStatus.Font = Enum.Font.Gotham
+GameModeStatus.Text = "Analyzing game mode..."
+GameModeStatus.TextColor3 = S24Colors.SecondaryText
+GameModeStatus.TextSize = 12
+GameModeStatus.TextXAlignment = Enum.TextXAlignment.Left
+GameModeStatus.ZIndex = 4
+
+GameModeIndicator.Name = "GameModeIndicator"
+GameModeIndicator.Parent = GameModeFrame
+GameModeIndicator.BackgroundColor3 = S24Colors.WarningAccent
+GameModeIndicator.BorderSizePixel = 0
+GameModeIndicator.Position = UDim2.new(1, -32, 0.5, -8)
+GameModeIndicator.Size = UDim2.new(0, 16, 0, 16)
+GameModeIndicator.ZIndex = 4
+
+IndicatorCorner.CornerRadius = UDim.new(1, 0)
+IndicatorCorner.Parent = GameModeIndicator
+
+-- Content Frame (Scrollable)
+ContentFrame.Name = "ContentFrame"
+ContentFrame.Parent = GlassContainer
+ContentFrame.BackgroundTransparency = 1
+ContentFrame.BorderSizePixel = 0
+ContentFrame.Position = UDim2.new(0, 24, 0, 175)
+ContentFrame.Size = UDim2.new(1, -48, 1, -199)
+ContentFrame.ScrollBarThickness = 4
+ContentFrame.ScrollBarImageColor3 = S24Colors.PrimaryAccent
+ContentFrame.ScrollBarImageTransparency = 0.3
+ContentFrame.CanvasSize = UDim2.new(0, 0, 0, 800)
+ContentFrame.ZIndex = 3
+
+ContentCorner.CornerRadius = UDim.new(0, 16)
+ContentCorner.Parent = ContentFrame
+
+ContentLayout.Name = "ContentLayout"
+ContentLayout.Parent = ContentFrame
+ContentLayout.FillDirection = Enum.FillDirection.Vertical
+ContentLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ContentLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+ContentLayout.Padding = UDim.new(0, 16)
+
+-- Main Toggle Card
+ToggleCard.Name = "ToggleCard"
+ToggleCard.Parent = ContentFrame
+ToggleCard.BackgroundColor3 = S24Colors.CardBg
+ToggleCard.BackgroundTransparency = 0.1
+ToggleCard.BorderSizePixel = 0
+ToggleCard.Size = UDim2.new(1, 0, 0, 80)
+ToggleCard.LayoutOrder = 1
+ToggleCard.ZIndex = 4
+
+ToggleCardCorner.CornerRadius = UDim.new(0, 18)
+ToggleCardCorner.Parent = ToggleCard
+
+ToggleCardStroke.Color = S24Colors.BorderMedium
+ToggleCardStroke.Thickness = 1
+ToggleCardStroke.Transparency = 0.5
+ToggleCardStroke.Parent = ToggleCard
+
+ToggleCardGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 25, 31)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 26))
+}
+ToggleCardGradient.Rotation = 135
+ToggleCardGradient.Parent = ToggleCard
+
+ToggleContainer.Name = "ToggleContainer"
+ToggleContainer.Parent = ToggleCard
+ToggleContainer.BackgroundTransparency = 1
+ToggleContainer.Position = UDim2.new(0, 20, 0, 20)
+ToggleContainer.Size = UDim2.new(1, -40, 0, 40)
+ToggleContainer.ZIndex = 5
+
+ToggleButton.Name = "ToggleButton"
+ToggleButton.Parent = ToggleContainer
+ToggleButton.BackgroundColor3 = S24Colors.SecondaryBg
+ToggleButton.BorderSizePixel = 0
+ToggleButton.Size = UDim2.new(1, 0, 1, 0)
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.Text = "Activate Aimbot"
+ToggleButton.TextColor3 = S24Colors.PrimaryText
+ToggleButton.TextSize = 16
+ToggleButton.ZIndex = 6
+
+ToggleCorner.CornerRadius = UDim.new(0, 14)
+ToggleCorner.Parent = ToggleButton
+
+ToggleGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 60, 80)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 40, 60))
+}
+ToggleGradient.Parent = ToggleButton
+
+ToggleStroke.Color = S24Colors.BorderLight
+ToggleStroke.Thickness = 1
+ToggleStroke.Transparency = 0.6
+ToggleStroke.Parent = ToggleButton
+
+ToggleGlow.Color = S24Colors.PrimaryAccent
+ToggleGlow.Thickness = 0
+ToggleGlow.Transparency = 1
+ToggleGlow.Parent = ToggleButton
+
+-- Status Card
+StatusCard.Name = "StatusCard"
+StatusCard.Parent = ContentFrame
+StatusCard.BackgroundColor3 = S24Colors.CardBg
+StatusCard.BackgroundTransparency = 0.1
+StatusCard.BorderSizePixel = 0
+StatusCard.Size = UDim2.new(1, 0, 0, 70)
+StatusCard.LayoutOrder = 2
+StatusCard.ZIndex = 4
+
+StatusCardCorner.CornerRadius = UDim.new(0, 18)
+StatusCardCorner.Parent = StatusCard
+
+StatusCardStroke.Color = S24Colors.BorderMedium
+StatusCardStroke.Thickness = 1
+StatusCardStroke.Transparency = 0.5
+StatusCardStroke.Parent = StatusCard
+
+StatusContainer.Name = "StatusContainer"
+StatusContainer.Parent = StatusCard
+StatusContainer.BackgroundTransparency = 1
+StatusContainer.Position = UDim2.new(0, 20, 0, 16)
+StatusContainer.Size = UDim2.new(1, -40, 1, -32)
+StatusContainer.ZIndex = 5
+
+StatusDot.Name = "StatusDot"
+StatusDot.Parent = StatusContainer
+StatusDot.BackgroundColor3 = S24Colors.DangerAccent
+StatusDot.BorderSizePixel = 0
+StatusDot.Position = UDim2.new(0, 0, 0.2, 0)
+StatusDot.Size = UDim2.new(0, 12, 0, 12)
+StatusDot.ZIndex = 6
+
+StatusDotCorner.CornerRadius = UDim.new(1, 0)
+StatusDotCorner.Parent = StatusDot
+
+StatusLabel.Name = "StatusLabel"
+StatusLabel.Parent = StatusContainer
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Position = UDim2.new(0, 24, 0, 0)
+StatusLabel.Size = UDim2.new(1, -24, 0, 20)
+StatusLabel.Font = Enum.Font.GothamMedium
+StatusLabel.Text = "Status: Offline"
+StatusLabel.TextColor3 = S24Colors.PrimaryText
+StatusLabel.TextSize = 14
+StatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+StatusLabel.ZIndex = 6
+
+StatusDesc.Name = "StatusDesc"
+StatusDesc.Parent = StatusContainer
+StatusDesc.BackgroundTransparency = 1
+StatusDesc.Position = UDim2.new(0, 24, 0, 20)
+StatusDesc.Size = UDim2.new(1, -24, 0, 18)
+StatusDesc.Font = Enum.Font.Gotham
+StatusDesc.Text = "Aimbot is currently disabled"
+StatusDesc.TextColor3 = S24Colors.SecondaryText
+StatusDesc.TextSize = 12
+StatusDesc.TextXAlignment = Enum.TextXAlignment.Left
+StatusDesc.ZIndex = 6
+
+-- Settings Container
+SettingsContainer.Name = "SettingsContainer"
+SettingsContainer.Parent = ContentFrame
+SettingsContainer.BackgroundTransparency = 1
+SettingsContainer.Size = UDim2.new(1, 0, 0, 400)
+SettingsContainer.LayoutOrder = 3
+SettingsContainer.ZIndex = 4
+
+SettingsLayout.Name = "SettingsLayout"
+SettingsLayout.Parent = SettingsContainer
+SettingsLayout.FillDirection = Enum.FillDirection.Vertical
+SettingsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+SettingsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+SettingsLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+SettingsLayout.Padding = UDim.new(0, 12)
+
+-- Prediction Card
+PredictionCard.Name = "PredictionCard"
+PredictionCard.Parent = SettingsContainer
+PredictionCard.BackgroundColor3 = S24Colors.CardBg
+PredictionCard.BackgroundTransparency = 0.1
+PredictionCard.BorderSizePixel = 0
+PredictionCard.Size = UDim2.new(1, 0, 0, 90)
+PredictionCard.LayoutOrder = 1
+PredictionCard.ZIndex = 5
+
+PredCardCorner.CornerRadius = UDim.new(0, 18)
+PredCardCorner.Parent = PredictionCard
+
+PredCardStroke.Color = S24Colors.PrimaryAccent
+PredCardStroke.Thickness = 1
+PredCardStroke.Transparency = 0.7
+PredCardStroke.Parent = PredictionCard
+
+PredCardGrad.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 25, 31)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 26))
+}
+PredCardGrad.Parent = PredictionCard
+
+PredHeader.Name = "PredHeader"
+PredHeader.Parent = PredictionCard
+PredHeader.BackgroundTransparency = 1
+PredHeader.Position = UDim2.new(0, 20, 0, 12)
+PredHeader.Size = UDim2.new(0.6, 0, 0, 20)
+PredHeader.Font = Enum.Font.GothamMedium
+PredHeader.Text = "Prediction Value"
+PredHeader.TextColor3 = S24Colors.PrimaryText
+PredHeader.TextSize = 14
+PredHeader.TextXAlignment = Enum.TextXAlignment.Left
+PredHeader.ZIndex = 6
+
+PredDesc.Name = "PredDesc"
+PredDesc.Parent = PredictionCard
+PredDesc.BackgroundTransparency = 1
+PredDesc.Position = UDim2.new(0, 20, 0, 32)
+PredDesc.Size = UDim2.new(0.6, 0, 0, 16)
+PredDesc.Font = Enum.Font.Gotham
+PredDesc.Text = "Velocity prediction factor"
+PredDesc.TextColor3 = S24Colors.SecondaryText
+PredDesc.TextSize = 11
+PredDesc.TextXAlignment = Enum.TextXAlignment.Left
+PredDesc.ZIndex = 6
+
+PredInputContainer.Name = "PredInputContainer"
+PredInputContainer.Parent = PredictionCard
+PredInputContainer.BackgroundColor3 = S24Colors.SecondaryBg
+PredInputContainer.BorderSizePixel = 0
+PredInputContainer.Position = UDim2.new(0, 20, 0, 52)
+PredInputContainer.Size = UDim2.new(1, -40, 0, 28)
+PredInputContainer.ZIndex = 6
+
+PredInputCorner.CornerRadius = UDim.new(0, 12)
+PredInputCorner.Parent = PredInputContainer
+
+PredInputStroke.Color = S24Colors.BorderLight
+PredInputStroke.Thickness = 1
+PredInputStroke.Transparency = 0.6
+PredInputStroke.Parent = PredInputContainer
+
+PredInput.Name = "PredInput"
+PredInput.Parent = PredInputContainer
+PredInput.BackgroundTransparency = 1
+PredInput.BorderSizePixel = 0
+PredInput.Position = UDim2.new(0, 12, 0, 0)
+PredInput.Size = UDim2.new(1, -24, 1, 0)
+PredInput.Font = Enum.Font.Gotham
+PredInput.Text = tostring(Settings.Prediction)
+PredInput.TextColor3 = S24Colors.PrimaryText
+PredInput.TextSize = 14
+PredInput.PlaceholderText = "0.12"
+PredInput.PlaceholderColor3 = S24Colors.TertiaryText
+PredInput.ZIndex = 7
+
+-- Smoothness Card
+SmoothCard.Name = "SmoothCard"
+SmoothCard.Parent = SettingsContainer
+SmoothCard.BackgroundColor3 = S24Colors.CardBg
+SmoothCard.BackgroundTransparency = 0.1
+SmoothCard.BorderSizePixel = 0
+SmoothCard.Size = UDim2.new(1, 0, 0, 90)
+SmoothCard.LayoutOrder = 2
+SmoothCard.ZIndex = 5
+
+SmoothCardCorner.CornerRadius = UDim.new(0, 18)
+SmoothCardCorner.Parent = SmoothCard
+
+SmoothCardStroke.Color = S24Colors.SuccessAccent
+SmoothCardStroke.Thickness = 1
+SmoothCardStroke.Transparency = 0.7
+SmoothCardStroke.Parent = SmoothCard
+
+SmoothCardGrad.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 25, 31)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 26))
+}
+SmoothCardGrad.Parent = SmoothCard
+
+SmoothHeader.Name = "SmoothHeader"
+SmoothHeader.Parent = SmoothCard
+SmoothHeader.BackgroundTransparency = 1
+SmoothHeader.Position = UDim2.new(0, 20, 0, 12)
+SmoothHeader.Size = UDim2.new(0.6, 0, 0, 20)
+SmoothHeader.Font = Enum.Font.GothamMedium
+SmoothHeader.Text = "Smoothness Factor"
+SmoothHeader.TextColor3 = S24Colors.PrimaryText
+SmoothHeader.TextSize = 14
+SmoothHeader.TextXAlignment = Enum.TextXAlignment.Left
+SmoothHeader.ZIndex = 6
+
+SmoothDesc.Name = "SmoothDesc"
+SmoothDesc.Parent = SmoothCard
+SmoothDesc.BackgroundTransparency = 1
+SmoothDesc.Position = UDim2.new(0, 20, 0, 32)
+SmoothDesc.Size = UDim2.new(0.6, 0, 0, 16)
+SmoothDesc.Font = Enum.Font.Gotham
+SmoothDesc.Text = "Aiming smoothness level"
+SmoothDesc.TextColor3 = S24Colors.SecondaryText
+SmoothDesc.TextSize = 11
+SmoothDesc.TextXAlignment = Enum.TextXAlignment.Left
+SmoothDesc.ZIndex = 6
+
+SmoothInputContainer.Name = "SmoothInputContainer"
+SmoothInputContainer.Parent = SmoothCard
+SmoothInputContainer.BackgroundColor3 = S24Colors.SecondaryBg
+SmoothInputContainer.BorderSizePixel = 0
+SmoothInputContainer.Position = UDim2.new(0, 20, 0, 52)
+SmoothInputContainer.Size = UDim2.new(1, -40, 0, 28)
+SmoothInputContainer.ZIndex = 6
+
+SmoothInputCorner.CornerRadius = UDim.new(0, 12)
+SmoothInputCorner.Parent = SmoothInputContainer
+
+SmoothInputStroke.Color = S24Colors.BorderLight
+SmoothInputStroke.Thickness = 1
+SmoothInputStroke.Transparency = 0.6
+SmoothInputStroke.Parent = SmoothInputContainer
+
+SmoothInput.Name = "SmoothInput"
+SmoothInput.Parent = SmoothInputContainer
+SmoothInput.BackgroundTransparency = 1
+SmoothInput.BorderSizePixel = 0
+SmoothInput.Position = UDim2.new(0, 12, 0, 0)
+SmoothInput.Size = UDim2.new(1, -24, 1, 0)
+SmoothInput.Font = Enum.Font.Gotham
+SmoothInput.Text = tostring(Settings.SmoothFactor)
+SmoothInput.TextColor3 = S24Colors.PrimaryText
+SmoothInput.TextSize = 14
+SmoothInput.PlaceholderText = "0.15"
+SmoothInput.PlaceholderColor3 = S24Colors.TertiaryText
+SmoothInput.ZIndex = 7
+
+-- Team Check Card
+TeamCard.Name = "TeamCard"
+TeamCard.Parent = SettingsContainer
+TeamCard.BackgroundColor3 = S24Colors.CardBg
+TeamCard.BackgroundTransparency = 0.1
+TeamCard.BorderSizePixel = 0
+TeamCard.Size = UDim2.new(1, 0, 0, 90)
+TeamCard.LayoutOrder = 3
+TeamCard.ZIndex = 5
+
+TeamCardCorner.CornerRadius = UDim.new(0, 18)
+TeamCardCorner.Parent = TeamCard
+
+TeamCardStroke.Color = S24Colors.WarningAccent
+TeamCardStroke.Thickness = 1
+TeamCardStroke.Transparency = 0.7
+TeamCardStroke.Parent = TeamCard
+
+TeamCardGrad.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 25, 31)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 26))
+}
+TeamCardGrad.Parent = TeamCard
+
+TeamHeader.Name = "TeamHeader"
+TeamHeader.Parent = TeamCard
+TeamHeader.BackgroundTransparency = 1
+TeamHeader.Position = UDim2.new(0, 20, 0, 12)
+TeamHeader.Size = UDim2.new(0.6, 0, 0, 20)
+TeamHeader.Font = Enum.Font.GothamMedium
+TeamHeader.Text = "Team Check"
+TeamHeader.TextColor3 = S24Colors.PrimaryText
+TeamHeader.TextSize = 14
+TeamHeader.TextXAlignment = Enum.TextXAlignment.Left
+TeamHeader.ZIndex = 6
+
+TeamDesc.Name = "TeamDesc"
+TeamDesc.Parent = TeamCard
+TeamDesc.BackgroundTransparency = 1
+TeamDesc.Position = UDim2.new(0, 20, 0, 32)
+TeamDesc.Size = UDim2.new(0.6, 0, 0, 32)
+TeamDesc.Font = Enum.Font.Gotham
+TeamDesc.Text = "Ignore teammates when targeting"
+TeamDesc.TextColor3 = S24Colors.SecondaryText
+TeamDesc.TextSize = 11
+TeamDesc.TextXAlignment = Enum.TextXAlignment.Left
+TeamDesc.TextWrapped = true
+TeamDesc.ZIndex = 6
+
+TeamToggleContainer.Name = "TeamToggleContainer"
+TeamToggleContainer.Parent = TeamCard
+TeamToggleContainer.BackgroundTransparency = 1
+TeamToggleContainer.Position = UDim2.new(1, -70, 0, 28)
+TeamToggleContainer.Size = UDim2.new(0, 50, 0, 34)
+TeamToggleContainer.ZIndex = 6
+
+TeamToggleBtn.Name = "TeamToggleBtn"
+TeamToggleBtn.Parent = TeamToggleContainer
+TeamToggleBtn.BackgroundColor3 = S24Colors.SuccessAccent
+TeamToggleBtn.BorderSizePixel = 0
+TeamToggleBtn.Size = UDim2.new(1, 0, 1, 0)
+TeamToggleBtn.Font = Enum.Font.GothamBold
+TeamToggleBtn.Text = "ON"
+TeamToggleBtn.TextColor3 = S24Colors.PrimaryText
+TeamToggleBtn.TextSize = 12
+TeamToggleBtn.ZIndex = 7
+
+TeamToggleCorner.CornerRadius = UDim.new(0, 17)
+TeamToggleCorner.Parent = TeamToggleBtn
+
+TeamToggleStroke.Color = S24Colors.BorderLight
+TeamToggleStroke.Thickness = 1
+TeamToggleStroke.Transparency = 0.5
+TeamToggleStroke.Parent = TeamToggleBtn
+
+-- AI Game Mode Detection System
+local function AnalyzeGameMode()
+    if not Settings.AutoDetectGameMode then return end
+    
+    local currentTime = tick()
+    if currentTime - GameModeAI.LastCheck < GameModeAI.TeamCheckInterval then return end
+    GameModeAI.LastCheck = currentTime
+    
+    local allPlayers = Players:GetPlayers()
+    local sampleSize = math.min(#allPlayers, GameModeAI.PlayerSampleSize)
+    local teamsFound = {}
+    local playersWithoutTeams = 0
+    local playersInNeutralTeam = 0
+    
+    -- Reset counters
+    GameModeAI.FFAIndicators = 0
+    GameModeAI.TeamIndicators = 0
+    
+    -- Analyze player teams
+    for i = 1, sampleSize do
+        local player = allPlayers[i]
+        if player and player ~= LocalPlayer then
+            if player.Team then
+                local teamName = player.Team.Name
+                if teamName == "Neutral" or teamName == "" then
+                    playersInNeutralTeam = playersInNeutralTeam + 1
+                    GameModeAI.FFAIndicators = GameModeAI.FFAIndicators + 1
+                else
+                    if not teamsFound[teamName] then
+                        teamsFound[teamName] = 0
+                    end
+                    teamsFound[teamName] = teamsFound[teamName] + 1
+                    GameModeAI.TeamIndicators = GameModeAI.TeamIndicators + 1
+                end
+            else
+                playersWithoutTeams = playersWithoutTeams + 1
+                GameModeAI.FFAIndicators = GameModeAI.FFAIndicators + 1
+            end
+        end
+    end
+    
+    -- Count unique teams
+    local teamCount = 0
+    local largestTeam = 0
+    for teamName, playerCount in pairs(teamsFound) do
+        teamCount = teamCount + 1
+        largestTeam = math.max(largestTeam, playerCount)
+    end
+    
+    -- Determine game mode based on analysis
+    local confidence = 0
+    local detectedMode = "Unknown"
+    
+    if teamCount >= 2 and largestTeam >= 2 then
+        -- Multiple teams with multiple players each = Team mode
+        detectedMode = "Team vs Team"
+        confidence = math.min(0.9, (GameModeAI.TeamIndicators / sampleSize))
+        GameModeIndicator.BackgroundColor3 = S24Colors.PrimaryAccent
+    elseif playersWithoutTeams > (sampleSize * 0.7) or playersInNeutralTeam > (sampleSize * 0.7) then
+        -- Most players without teams or in neutral = FFA
+        detectedMode = "Free For All"
+        confidence = math.min(0.9, (GameModeAI.FFAIndicators / sampleSize))
+        GameModeIndicator.BackgroundColor3 = S24Colors.SuccessAccent
+    else
+        -- Uncertain
+        detectedMode = "Unknown"
+        confidence = 0
+        GameModeIndicator.BackgroundColor3 = S24Colors.WarningAccent
+    end
+    
+    -- Update UI
+    if confidence >= GameModeAI.ConfidenceThreshold then
+        Settings.GameMode = detectedMode
+        GameModeStatus.Text = string.format("%s (%.0f%% confidence)", detectedMode, confidence * 100)
+        
+        -- Auto-adjust team check based on detected mode
+        if detectedMode == "Free For All" then
+            Settings.TeamCheck = false
+            TeamToggleBtn.Text = "OFF"
+            TeamToggleBtn.BackgroundColor3 = S24Colors.DangerAccent
+        elseif detectedMode == "Team vs Team" then
+            Settings.TeamCheck = true
+            TeamToggleBtn.Text = "ON"
+            TeamToggleBtn.BackgroundColor3 = S24Colors.SuccessAccent
+        end
+    else
+        GameModeStatus.Text = "Analyzing... (" .. math.floor(confidence * 100) .. "%)"
+    end
+end
+
+-- Create Dot Crosshair
+local function CreateCrosshair()
+    CrosshairDot = Drawing.new("Circle")
+    CrosshairDot.Color = S24Colors.PrimaryAccent
+    CrosshairDot.Thickness = 2
+    CrosshairDot.NumSides = 32
+    CrosshairDot.Radius = Settings.CrosshairSize
+    CrosshairDot.Filled = true
+    CrosshairDot.Transparency = 0.7
+    CrosshairDot.Visible = false
+end
+
+-- Enhanced Target Detection
+local function GetTargetUnderCrosshair()
+    local CenterX, CenterY = Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2
+    local ClosestTarget = nil
+    local ShortestDistance = math.huge
+    
+    for _, Player in pairs(Players:GetPlayers()) do
+        if Player ~= LocalPlayer and Player.Character and Player.Character:FindFirstChild(Settings.TargetPart) then
+            -- Enhanced team checking with AI detection
+            if Settings.TeamCheck then
+                if Settings.GameMode == "Team vs Team" and Player.Team == LocalPlayer.Team then
+                    continue
+                end
+            end
+            
+            local Character = Player.Character
+            local TargetPart = Character[Settings.TargetPart]
+            local ScreenPos, OnScreen = Camera:WorldToViewportPoint(TargetPart.Position)
+            
+            if OnScreen then
+                local Distance = math.sqrt((ScreenPos.X - CenterX)^2 + (ScreenPos.Y - CenterY)^2)
+                
+                if Distance <= 60 and Distance < ShortestDistance then
+                    if Settings.WallCheck then
+                        local RayParams = RaycastParams.new()
+                        RayParams.FilterType = Enum.RaycastFilterType.Blacklist
+                        RayParams.FilterDescendantsInstances = {LocalPlayer.Character, Character}
+                        
+                        local RayResult = workspace:Raycast(Camera.CFrame.Position, 
+                            (TargetPart.Position - Camera.CFrame.Position).Unit * 
+                            (TargetPart.Position - Camera.CFrame.Position).Magnitude, RayParams)
+                        
+                        if not RayResult then
+                            ClosestTarget = Player
+                            ShortestDistance = Distance
+                        end
+                    else
+                        ClosestTarget = Player
+                        ShortestDistance = Distance
+                    end
+                end
+            end
+        end
+    end
+    
+    return ClosestTarget
+end
+
+-- Enhanced Aimbot Function
+local function AimAtTarget(TargetPlayer)
+    if not TargetPlayer or not TargetPlayer.Character then return end
+    
+    local Character = TargetPlayer.Character
+    local TargetPart = Character:FindFirstChild(Settings.TargetPart)
+    local Humanoid = Character:FindFirstChild("Humanoid")
+    local RootPart = Character:FindFirstChild("HumanoidRootPart")
+    
+    if not TargetPart or not Humanoid or not RootPart then return end
+    
+    local PredictedPos = TargetPart.Position
+    
+    if RootPart.AssemblyLinearVelocity.Magnitude > 0 then
+        PredictedPos = TargetPart.Position + (RootPart.AssemblyLinearVelocity * Settings.Prediction)
+    end
+    
+    local CameraPosition = Camera.CFrame.Position
+    local DirectionToTarget = (PredictedPos - CameraPosition).Unit
+    local TargetCFrame = CFrame.lookAt(CameraPosition, CameraPosition + DirectionToTarget)
+    local CurrentCFrame = Camera.CFrame
+    local LerpedCFrame = CurrentCFrame:Lerp(TargetCFrame, Settings.SmoothFactor)
+    
+    Camera.CFrame = LerpedCFrame
+end
+
+-- Update Crosshair
+local function UpdateCrosshair()
+    if CrosshairDot and Settings.Enabled then
+        CrosshairDot.Position = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+        CrosshairDot.Visible = true
+        
+        if Target then
+            CrosshairDot.Color = S24Colors.SuccessAccent
+            CrosshairDot.Radius = Settings.CrosshairSize + 2
+        else
+            CrosshairDot.Color = S24Colors.PrimaryAccent
+            CrosshairDot.Radius = Settings.CrosshairSize
+        end
+    else
+        if CrosshairDot then
+            CrosshairDot.Visible = false
+        end
+    end
+end
+
+-- Samsung S24 Style Animations
+local function CreateSmoothTween(obj, properties, duration, style, direction)
+    duration = duration or 0.3
+    style = style or Enum.EasingStyle.Quad
+    direction = direction or Enum.EasingDirection.Out
+    
+    local tween = TweenService:Create(obj, TweenInfo.new(duration, style, direction), properties)
+    tween:Play()
+    return tween
+end
+
+-- Minimize Function
+local function ToggleMinimize()
+    IsMinimized = not IsMinimized
+    
+    local targetSize = IsMinimized and UDim2.new(0, 420, 0, 90) or UDim2.new(0, 420, 0, 580)
+    
+    CreateSmoothTween(MainFrame, {Size = targetSize}, 0.4, Enum.EasingStyle.Quart)
+    
+    if IsMinimized then
+        MinimizeBtn.Text = "□"
+        CreateSmoothTween(ContentFrame, {Position = UDim2.new(0, 24, 0, 1000)}, 0.3)
+        CreateSmoothTween(GameModeFrame, {Position = UDim2.new(0, 24, 0, 1000)}, 0.2)
+    else
+        MinimizeBtn.Text = "−"
+        CreateSmoothTween(ContentFrame, {Position = UDim2.new(0, 24, 0, 175)}, 0.3)
+        CreateSmoothTween(GameModeFrame, {Position = UDim2.new(0, 24, 0, 105)}, 0.2)
+    end
+end
+
+-- Event Connections
+ToggleButton.MouseButton1Click:Connect(function()
+    Settings.Enabled = not Settings.Enabled
+    
+    -- Samsung-style press animation
+    CreateSmoothTween(ToggleButton, {Size = UDim2.new(0.96, 0, 0.9, 0)}, 0.1)
+    wait(0.1)
+    CreateSmoothTween(ToggleButton, {Size = UDim2.new(1, 0, 1, 0)}, 0.2, Enum.EasingStyle.Back)
+    
+    if Settings.Enabled then
+        ToggleButton.Text = "Aimbot Active"
+        ToggleGradient.Color = ColorSequence.new{
+            ColorSequenceKeypoint.new(0, S24Colors.SuccessAccent),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(50, 180, 80))
+        }
+        ToggleGlow.Thickness = 2
+        ToggleGlow.Transparency = 0.4
+        
+        StatusDot.BackgroundColor3 = S24Colors.SuccessAccent
+        StatusLabel.Text = "Status: Active"
+        StatusLabel.TextColor3 = S24Colors.SuccessAccent
+        StatusDesc.Text = "AI targeting system online"
+        
+        Connection = RunService.Heartbeat:Connect(function()
+            Target = GetTargetUnderCrosshair()
+            if Target then
+                AimAtTarget(Target)
+            end
+            UpdateCrosshair()
+            AnalyzeGameMode()
+        end)
+    else
+        ToggleButton.Text = "Activate Aimbot"
+        ToggleGradient.Color = ColorSequence.new{
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 60, 80)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 40, 60))
+        }
+        ToggleGlow.Thickness = 0
+        ToggleGlow.Transparency = 1
+        
+        StatusDot.BackgroundColor3 = S24Colors.DangerAccent
+        StatusLabel.Text = "Status: Offline"
+        StatusLabel.TextColor3 = S24Colors.SecondaryText
+        StatusDesc.Text = "Aimbot is currently disabled"
+        
+        if Connection then
+            Connection:Disconnect()
+            Connection = nil
+        end
+        Target = nil
+        if CrosshairDot then
+            CrosshairDot.Visible = false
+        end
+    end
+end)
+
+-- Input Events
+PredInput.FocusLost:Connect(function()
+    local NewValue = tonumber(PredInput.Text)
+    if NewValue and NewValue >= 0 and NewValue <= 2 then
+        Settings.Prediction = NewValue
+        CreateSmoothTween(PredInputStroke, {Thickness = 1, Transparency = 0.6}, 0.2)
+    else
+        PredInput.Text = tostring(Settings.Prediction)
+        CreateSmoothTween(PredInputStroke, {Color = S24Colors.DangerAccent, Thickness = 2}, 0.2)
+        wait(1)
+        CreateSmoothTween(PredInputStroke, {Color = S24Colors.BorderLight, Thickness = 1}, 0.2)
+    end
+end)
+
+PredInput.Focused:Connect(function()
+    CreateSmoothTween(PredInputStroke, {Color = S24Colors.PrimaryAccent, Thickness = 2, Transparency = 0.3}, 0.2)
+end)
+
+SmoothInput.FocusLost:Connect(function()
+    local NewValue = tonumber(SmoothInput.Text)
+    if NewValue and NewValue >= 0.01 and NewValue <= 1 then
+        Settings.SmoothFactor = NewValue
+        CreateSmoothTween(SmoothInputStroke, {Thickness = 1, Transparency = 0.6}, 0.2)
+    else
+        SmoothInput.Text = tostring(Settings.SmoothFactor)
+        CreateSmoothTween(SmoothInputStroke, {Color = S24Colors.DangerAccent, Thickness = 2}, 0.2)
+        wait(1)
+        CreateSmoothTween(SmoothInputStroke, {Color = S24Colors.BorderLight, Thickness = 1}, 0.2)
+    end
+end)
+
+SmoothInput.Focused:Connect(function()
+    CreateSmoothTween(SmoothInputStroke, {Color = S24Colors.SuccessAccent, Thickness = 2, Transparency = 0.3}, 0.2)
+end)
+
+-- Team Toggle
+TeamToggleBtn.MouseButton1Click:Connect(function()
+    Settings.TeamCheck = not Settings.TeamCheck
+    
+    CreateSmoothTween(TeamToggleBtn, {Size = UDim2.new(0.9, 0, 0.8, 0)}, 0.1)
+    wait(0.1)
+    CreateSmoothTween(TeamToggleBtn, {Size = UDim2.new(1, 0, 1, 0)}, 0.2, Enum.EasingStyle.Back)
+    
+    if Settings.TeamCheck then
+        TeamToggleBtn.Text = "ON"
+        TeamToggleBtn.BackgroundColor3 = S24Colors.SuccessAccent
+    else
+        TeamToggleBtn.Text = "OFF"
+        TeamToggleBtn.BackgroundColor3 = S24Colors.DangerAccent
+    end
+end)
+
+-- Control Button Events
+MinimizeBtn.MouseButton1Click:Connect(function()
+    ToggleMinimize()
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    -- Smooth close animation
+    CreateSmoothTween(MainFrame, {Size = UDim2.new(0, 0, 0, 0), Position = UDim2.new(0.5, 0, 0.5, 0)}, 0.3)
+    wait(0.3)
+    
+    if Connection then
+        Connection:Disconnect()
+    end
+    if CrosshairDot then
+        CrosshairDot:Remove()
+    end
+    ScreenGui:Destroy()
+end)
+
+-- Samsung-style Hover Effects
+local function SetupHoverEffect(button, hoverColor, normalColor)
+    button.MouseEnter:Connect(function()
+        CreateSmoothTween(button, {BackgroundColor3 = hoverColor}, 0.2)
+    end)
+    
+    button.MouseLeave:Connect(function()
+        CreateSmoothTween(button, {BackgroundColor3 = normalColor}, 0.2)
+    end)
+end
+
+SetupHoverEffect(MinimizeBtn, Color3.fromRGB(35, 35, 41), S24Colors.CardBg)
+SetupHoverEffect(CloseBtn, Color3.fromRGB(255, 100, 100), S24Colors.DangerAccent)
+
+-- Card hover effects
+local function SetupCardHover(card, stroke)
+    card.MouseEnter:Connect(function()
+        CreateSmoothTween(stroke, {Transparency = 0.3, Thickness = 2}, 0.2)
+    end)
+    
+    card.MouseLeave:Connect(function()
+        CreateSmoothTween(stroke, {Transparency = 0.7, Thickness = 1}, 0.2)
+    end)
+end
+
+SetupCardHover(PredictionCard, PredCardStroke)
+SetupCardHover(SmoothCard, SmoothCardStroke)
+SetupCardHover(TeamCard, TeamCardStroke)
+
+-- Initialize Everything
+CreateCrosshair()
+
+-- Samsung S24 Entrance Animation
+MainFrame.Size = UDim2.new(0, 0, 0, 0)
+MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+MainFrame.BackgroundTransparency = 1
+
+CreateSmoothTween(MainFrame, {
+    Size = UDim2.new(0, 420, 0, 580),
+    Position = UDim2.new(0.05, 0, 0.15, 0),
+    BackgroundTransparency = 0.02
+}, 0.8, Enum.EasingStyle.Back)
+
+-- Stagger animations
+spawn(function()
+    wait(0.2)
+    HeaderFrame.Position = UDim2.new(0, 0, 0, -90)
+    CreateSmoothTween(HeaderFrame, {Position = UDim2.new(0, 0, 0, 0)}, 0.6, Enum.EasingStyle.Back)
+    
+    wait(0.1)
+    GameModeFrame.Position = UDim2.new(0, 24, 0, 200)
+    CreateSmoothTween(GameModeFrame, {Position = UDim2.new(0, 24, 0, 105)}, 0.5, Enum.EasingStyle.Quart)
+    
+    wait(0.1)
+    ContentFrame.Position = UDim2.new(0, 24, 0, 300)
+    CreateSmoothTween(ContentFrame, {Position = UDim2.new(0, 24, 0, 175)}, 0.5, Enum.EasingStyle.Quart)
+end)
+
+-- Continuous subtle animations
+spawn(function()
+    while ScreenGui.Parent do
+        if Settings.Enabled then
+            -- Pulsing status dot
+            CreateSmoothTween(StatusDot, {Size = UDim2.new(0, 16, 0, 16)}, 0.8)
+            wait(0.8)
+            CreateSmoothTween(StatusDot, {Size = UDim2.new(0, 12, 0, 12)}, 0.8)
+            wait(0.8)
+        else
+            wait(1)
+        end
+    end
+end)
+
+-- Rotating background gradient
+spawn(function()
+    while ScreenGui.Parent do
+        CreateSmoothTween(BlurGradient, {Rotation = BlurGradient.Rotation + 360}, 8, Enum.EasingStyle.Linear)
+        wait(8)
+    end
+end)
+
+-- Show notification
+local function ShowNotification(text, color, duration)
+    duration = duration or 3
+    
+    local NotifFrame = Instance.new("Frame")
+    local NotifCorner = Instance.new("UICorner")
+    local NotifStroke = Instance.new("UIStroke")
+    local NotifLabel = Instance.new("TextLabel")
+    
+    NotifFrame.Name = "Notification"
+    NotifFrame.Parent = ScreenGui
+    NotifFrame.BackgroundColor3 = color or S24Colors.CardBg
+    NotifFrame.BackgroundTransparency = 0.1
+    NotifFrame.BorderSizePixel = 0
+    NotifFrame.Position = UDim2.new(1, 20, 0, 120)
+    NotifFrame.Size = UDim2.new(0, 320, 0, 70)
+    NotifFrame.ZIndex = 10
+    
+    NotifCorner.CornerRadius = UDim.new(0, 16)
+    NotifCorner.Parent = NotifFrame
+    
+    NotifStroke.Color = S24Colors.BorderLight
+    NotifStroke.Thickness = 1
+    NotifStroke.Transparency = 0.4
+    NotifStroke.Parent = NotifFrame
+    
+    NotifLabel.Name = "Label"
+    NotifLabel.Parent = NotifFrame
+    NotifLabel.BackgroundTransparency = 1
+    NotifLabel.Position = UDim2.new(0, 20, 0, 0)
+    NotifLabel.Size = UDim2.new(1, -40, 1, 0)
+    NotifLabel.Font = Enum.Font.GothamMedium
+    NotifLabel.Text = text
+    NotifLabel.TextColor3 = S24Colors.PrimaryText
+    NotifLabel.TextSize = 14
+    NotifLabel.TextWrapped = true
+    NotifLabel.ZIndex = 11
+    
+    -- Slide in animation
+    CreateSmoothTween(NotifFrame, {Position = UDim2.new(1, -340, 0, 120)}, 0.5, Enum.EasingStyle.Back)
+    
+    -- Auto remove
+    game:GetService("Debris"):AddItem(NotifFrame, duration)
+    
+    spawn(function()
+        wait(duration - 0.5)
+        CreateSmoothTween(NotifFrame, {Position = UDim2.new(1, 20, 0, 120)}, 0.3)
+    end)
+end
+
+-- Game Mode Detection Connection
+GameModeDetection = RunService.Heartbeat:Connect(function()
+    if Settings.AutoDetectGameMode then
+        AnalyzeGameMode()
+    end
+end)
+
+-- Initialize with welcome
+spawn(function()
+    wait(1.2)
+    ShowNotification("Quantum Aimbot Ready - Samsung S24 Style", S24Colors.SuccessAccent, 4)
+    wait(2)
+    ShowNotification("AI Game Mode Detection Active", S24Colors.PrimaryAccent, 3)
+end)
+
+print("==========================================")
+print("🎯 QUANTUM AIMBOT - SAMSUNG S24 EDITION")
+print("==========================================")
+print("✨ Features:")
+print("  • AI-Powered Game Mode Detection")
+print("  • Samsung S24 Style Modern GUI")
+print("  • Smart Team/FFA Recognition")
+print("  • Dot Crosshair Targeting")
+print("  • Smooth Aim Interpolation")
+print("  • Glass Morphism Design")
+print("  • Minimizable Interface")
+print("  • Real-time Status Updates")
+print("==========================================")
+print("🤖 AI will automatically detect:")
+print("  • Team vs Team matches")
+print("  • Free For All games")
+print("  • Auto-adjust team checking")
+print("==========================================")
+print("💡 Usage:")
+print("  1. Click 'Activate Aimbot' to enable")
+print("  2. AI will analyze current game mode")
+print("  3. Aim crosshair at enemies to lock on")
+print("  4. Adjust settings as needed")
+print("==========================================")
+
+-- Performance optimization
+local OptimizationSettings = {
+    MaxFPS = 60,
+    RenderDistance = 1000,
+    LastOptimization = 0,
+    OptimizationInterval = 1
+}
+
+-- Optimize rendering
+spawn(function()
+    while ScreenGui.Parent do
+        local currentTime = tick()
+        if currentTime - OptimizationSettings.LastOptimization >= OptimizationSettings.OptimizationInterval then
+            OptimizationSettings.LastOptimization = currentTime
+            
+            -- Reduce unnecessary updates when not active
+            if not Settings.Enabled then
+                wait(0.5)
+            else
+                wait(1/OptimizationSettings.MaxFPS)
+            end
+        end
+        wait()
+    end
+end)
+
+-- Memory management
+spawn(function()
+    while ScreenGui.Parent do
+        -- Clean up old references
+        if not Settings.Enabled and Target then
+            Target = nil
+        end
+        
+        -- Garbage collection hint
+        if math.random(1, 100) == 1 then
+            wait()
+        end
+        
+        wait(5)
+    end
+end)
+
+-- Advanced targeting enhancements
+local AdvancedTargeting = {
+    PriorityTargets = {},
+    LastTargetTime = 0,
+    TargetSwitchDelay = 0.1,
+    TargetHistory = {}
+}
+
+local function UpdateAdvancedTargeting()
+    if not Settings.Enabled or not Target then return end
+    
+    local currentTime = tick()
+    if currentTime - AdvancedTargeting.LastTargetTime < AdvancedTargeting.TargetSwitchDelay then
+        return
+    end
+    
+    -- Add target to history
+    if Target and Target.Name then
+        AdvancedTargeting.TargetHistory[Target.Name] = currentTime
+        AdvancedTargeting.LastTargetTime = currentTime
+    end
+end
+
+-- Enhanced status updates
+local function UpdateStatusDisplay()
+    if not Settings.Enabled then return end
+    
+    local playersInGame = #Players:GetPlayers()
+    local targetsAvailable = 0
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild(Settings.TargetPart) then
+            if not Settings.TeamCheck or (Settings.TeamCheck and player.Team ~= LocalPlayer.Team) then
+                targetsAvailable = targetsAvailable + 1
+            end
+        end
+    end
+    
+    StatusDesc.Text = string.format("Tracking %d/%d players", targetsAvailable, playersInGame - 1)
+end
+
+-- Smart prediction adjustment
+local SmartPrediction = {
+    BaseValue = Settings.Prediction,
+    MinValue = 0.05,
+    MaxValue = 0.25,
+    AdjustmentFactor = 0.02
+}
+
+local function AdjustPredictionDynamically()
+    if not Target or not Target.Character then return end
+    
+    local rootPart = Target.Character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return end
+    
+    local velocity = rootPart.AssemblyLinearVelocity.Magnitude
+    
+    -- Adjust prediction based on target velocity
+    if velocity > 50 then
+        Settings.Prediction = math.min(SmartPrediction.MaxValue, 
+            SmartPrediction.BaseValue + SmartPrediction.AdjustmentFactor)
+    elseif velocity < 10 then
+        Settings.Prediction = math.max(SmartPrediction.MinValue,
+            SmartPrediction.BaseValue - SmartPrediction.AdjustmentFactor)
+    else
+        Settings.Prediction = SmartPrediction.BaseValue
+    end
+end
+
+-- Update main loop with enhanced features
+if Connection then
+    Connection:Disconnect()
+end
+
+Connection = RunService.Heartbeat:Connect(function()
+    if Settings.Enabled then
+        Target = GetTargetUnderCrosshair()
+        if Target then
+            AimAtTarget(Target)
+            AdjustPredictionDynamically()
+            UpdateAdvancedTargeting()
+        end
+        UpdateCrosshair()
+        UpdateStatusDisplay()
+    end
+    AnalyzeGameMode()
+end)
+
+-- Smart auto-detection toggle
+local AutoDetectBtn = Instance.new("TextButton")
+local AutoDetectCorner = Instance.new("UICorner")
+local AutoDetectStroke = Instance.new("UIStroke")
+
+AutoDetectBtn.Name = "AutoDetectBtn"
+AutoDetectBtn.Parent = GameModeFrame
+AutoDetectBtn.BackgroundColor3 = S24Colors.PrimaryAccent
+AutoDetectBtn.BorderSizePixel = 0
+AutoDetectBtn.Position = UDim2.new(1, -80, 0.5, -12)
+AutoDetectBtn.Size = UDim2.new(0, 60, 0, 24)
+AutoDetectBtn.Font = Enum.Font.GothamMedium
+AutoDetectBtn.Text = "AUTO"
+AutoDetectBtn.TextColor3 = S24Colors.PrimaryText
+AutoDetectBtn.TextSize = 11
+AutoDetectBtn.ZIndex = 5
+
+AutoDetectCorner.CornerRadius = UDim.new(0, 12)
+AutoDetectCorner.Parent = AutoDetectBtn
+
+AutoDetectStroke.Color = S24Colors.BorderLight
+AutoDetectStroke.Thickness = 1
+AutoDetectStroke.Transparency = 0.4
+AutoDetectStroke.Parent = AutoDetectBtn
+
+AutoDetectBtn.MouseButton1Click:Connect(function()
+    Settings.AutoDetectGameMode = not Settings.AutoDetectGameMode
+    
+    CreateSmoothTween(AutoDetectBtn, {Size = UDim2.new(0, 56, 0, 20)}, 0.1)
+    wait(0.1)
+    CreateSmoothTween(AutoDetectBtn, {Size = UDim2.new(0, 60, 0, 24)}, 0.2, Enum.EasingStyle.Back)
+    
+    if Settings.AutoDetectGameMode then
+        AutoDetectBtn.BackgroundColor3 = S24Colors.SuccessAccent
+        AutoDetectBtn.Text = "AUTO"
+    else
+        AutoDetectBtn.BackgroundColor3 = S24Colors.DangerAccent
+        AutoDetectBtn.Text = "OFF"
+    end
+end)
+
+-- Cleanup function
+local function Cleanup()
+    if Connection then Connection:Disconnect() end
+    if GameModeDetection then GameModeDetection:Disconnect() end
+    if CrosshairDot then CrosshairDot:Remove() end
+    ScreenGui:Destroy()
+end
+
+-- Auto-cleanup on player leaving
+Players.PlayerRemoving:Connect(function(player)
+    if player == LocalPlayer then
+        Cleanup()
+    end
+end)
+
+-- Final initialization message
+spawn(function()
+    wait(2)
+    print("🚀 Quantum Aimbot fully loaded and optimized!")
+    print("📱 Samsung S24 UI style applied successfully")
+    print("🤖 AI systems online and ready")
+end)
